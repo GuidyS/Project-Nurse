@@ -15,6 +15,7 @@ interface AuditEntry {
   timestamp: string;
   user: string;
   userRole: string;
+  roleKey: "admin" | "teacher" | "student" | "other";
   action: "create" | "update" | "delete" | "role_change" | "export" | "import";
   resource: string;
   details: string;
@@ -51,8 +52,9 @@ const actionColors: Record<AuditEntry["action"], string> = {
 export default function AuditLog() {
   const [logs, setLogs] = useState<AuditEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [actionFilter, setActionFilter] = useState("all");
-  const [roleFilter, setRoleFilter] = useState("all");
+  // ค่าว่าง = ไม่กรอง และให้ช่องเลือกแสดงชื่อหัวข้อ (Action / Role) แทนคำว่า "ทั้งหมด"
+  const [actionFilter, setActionFilter] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
   const { toast } = useToast();
 
   useEffect(() => {
@@ -77,8 +79,9 @@ export default function AuditLog() {
       entry.user.toLowerCase().includes(searchQuery.toLowerCase()) ||
       entry.details.toLowerCase().includes(searchQuery.toLowerCase()) ||
       entry.resource.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesAction = actionFilter === "all" || entry.action === actionFilter;
-    const matchesRole = roleFilter === "all" || entry.userRole === roleFilter;
+    const matchesAction = actionFilter === "" || entry.action === actionFilter;
+    // กรองด้วย roleKey ที่ backend ส่งมา (userRole เป็นคำภาษาไทยไว้แสดงผลเท่านั้น)
+    const matchesRole = roleFilter === "" || entry.roleKey === roleFilter;
     return matchesSearch && matchesAction && matchesRole;
   });
 
@@ -103,9 +106,9 @@ export default function AuditLog() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-              <Select value={actionFilter} onValueChange={setActionFilter}>
+              <Select value={actionFilter} onValueChange={(value) => setActionFilter(value === "all" ? "" : value)}>
                 <SelectTrigger className="w-32">
-                  <SelectValue placeholder="การกระทำ" />
+                  <SelectValue placeholder="Action" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">ทั้งหมด</SelectItem>
@@ -117,7 +120,7 @@ export default function AuditLog() {
                   <SelectItem value="export">ส่งออกข้อมูล</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={roleFilter} onValueChange={setRoleFilter}>
+              <Select value={roleFilter} onValueChange={(value) => setRoleFilter(value === "all" ? "" : value)}>
                 <SelectTrigger className="w-32">
                   <SelectValue placeholder="Role" />
                 </SelectTrigger>
@@ -126,6 +129,7 @@ export default function AuditLog() {
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="teacher">อาจารย์</SelectItem>
                   <SelectItem value="student">นักศึกษา</SelectItem>
+                  <SelectItem value="other">ยังไม่กำหนดบทบาท</SelectItem>
                 </SelectContent>
               </Select>
             </div>

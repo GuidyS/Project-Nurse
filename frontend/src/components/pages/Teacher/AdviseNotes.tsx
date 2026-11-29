@@ -28,10 +28,18 @@ const getTypeBadge = (type: string) => {
   }
 };
 
+// กดปุ่ม "บันทึกคำปรึกษา" จากหน้านักศึกษาในความดูแล จะส่งรหัสนักศึกษามาทาง ?studentId=
+const getStudentIdFromUrl = () => new URLSearchParams(window.location.search).get('studentId') ?? '';
+
+const getErrorMessage = (error: unknown, fallback: string) =>
+  (error as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
+
 export default function AdviseNotes() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  // นักศึกษาที่เปิดหน้ามาจากแถวของเขา: เลือกไว้ให้ในฟอร์ม เปิดฟอร์มทันที และแสดงประวัติเฉพาะคนนี้
+  const [focusStudentId, setFocusStudentId] = useState(getStudentIdFromUrl);
+  const [isDialogOpen, setIsDialogOpen] = useState(() => getStudentIdFromUrl() !== '');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -40,12 +48,13 @@ export default function AdviseNotes() {
   const [students, setStudents] = useState<any[]>([]);
   const [viewNote, setViewNote] = useState<any>(null);
 
-  const [newNote, setNewNote] = useState({
-    studentId: '',
+  const emptyNote = (studentId = focusStudentId) => ({
+    studentId,
     topic: '',
     type: 'academic',
     summary: '',
   });
+  const [newNote, setNewNote] = useState(() => emptyNote());
 
   const handleBack = () => {
     navigateToPage('advises');
@@ -60,8 +69,8 @@ export default function AdviseNotes() {
         setNotes(res.data.data.notes || []);
         setStats(res.data.data.stats || { total: 0, thisMonth: 0, warning: 0, critical: 0 });
       }
-    } catch {
-      toast({ title: 'ข้อผิดพลาด', description: 'ไม่สามารถโหลดประวัติการให้คำปรึกษาได้', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'ข้อผิดพลาด', description: getErrorMessage(error, 'ไม่สามารถโหลดประวัติการให้คำปรึกษาได้'), variant: 'destructive' });
     } finally {
       if (withSpinner) setIsLoading(false);
     }
@@ -80,12 +89,20 @@ export default function AdviseNotes() {
     fetchStudents();
   }, []);
 
+  const focusStudent = students.find((student) => String(student.id) === focusStudentId);
+
   const filteredNotes = notes.filter(
     (note) =>
-      String(note.studentName ?? '').includes(searchTerm) ||
-      String(note.studentId ?? '').includes(searchTerm) ||
-      String(note.topic ?? '').includes(searchTerm)
+      (focusStudentId === '' || String(note.studentId) === focusStudentId) &&
+      (String(note.studentName ?? '').includes(searchTerm) ||
+        String(note.studentId ?? '').includes(searchTerm) ||
+        String(note.topic ?? '').includes(searchTerm))
   );
+
+  const clearFocusStudent = () => {
+    setFocusStudentId('');
+    navigateToPage('advise-notes');
+  };
 
   const handleSave = async () => {
     if (!newNote.studentId || !newNote.topic || !newNote.summary) {
@@ -98,13 +115,13 @@ export default function AdviseNotes() {
       if (res.data.status === 'success') {
         toast({ title: 'สำเร็จ', description: 'บันทึกการให้คำปรึกษาเรียบร้อยแล้ว' });
         setIsDialogOpen(false);
-        setNewNote({ studentId: '', topic: '', type: 'academic', summary: '' });
+        setNewNote(emptyNote());
         fetchNotes(false); // อัปเดตรายการทันที
       } else {
         toast({ title: 'ข้อผิดพลาด', description: res.data.message, variant: 'destructive' });
       }
-    } catch {
-      toast({ title: 'ข้อผิดพลาด', description: 'ไม่สามารถบันทึกข้อมูลได้', variant: 'destructive' });
+    } catch (error) {
+      toast({ title: 'ข้อผิดพลาด', description: getErrorMessage(error, 'ไม่สามารถบันทึกข้อมูลได้'), variant: 'destructive' });
     } finally {
       setIsSaving(false);
     }
@@ -119,9 +136,18 @@ export default function AdviseNotes() {
           </Button>
           <div className="min-w-0 flex-1">
             <h1 className="app-page-title">บันทึกการให้คำปรึกษา</h1>
-            <p className="app-page-description">บันทึกการให้คำปรึกษานักศึกษา</p>
+            <p className="app-page-description">
+              {focusStudent ? `${focusStudent.id} — ${focusStudent.name}` : 'บันทึกการให้คำปรึกษานักศึกษา'}
+            </p>
           </div>
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <Dialog
+            open={isDialogOpen}
+            onOpenChange={(open) => {
+              // เปิดฟอร์มใหม่ทุกครั้งให้เลือกนักศึกษาที่กำลังดูอยู่ไว้ก่อน
+              if (open && !newNote.studentId) setNewNote(emptyNote());
+              setIsDialogOpen(open);
+            }}
+          >
             <DialogTrigger asChild>
               <Button className="ml-auto shrink-0">
                 <Plus className="mr-2 h-4 w-4" />
@@ -147,6 +173,9 @@ export default function AdviseNotes() {
                       <SelectValue placeholder="เลือกนักศึกษา" />
                     </SelectTrigger>
                     <SelectContent>
+                      {students.length === 0 && (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">ยังไม่มีนักศึกษาในความดูแล</div>
+                      )}
                       {students.map((student) => (
                         <SelectItem key={student.id} value={String(student.id)}>
                           {student.id} - {student.name}
@@ -249,7 +278,18 @@ export default function AdviseNotes() {
         <Card>
           <CardHeader>
             <CardTitle>ประวัติการให้คำปรึกษา</CardTitle>
-            <CardDescription>บันทึกการให้คำปรึกษาทั้งหมด</CardDescription>
+            <CardDescription>
+              {focusStudentId ? (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  แสดงเฉพาะ {focusStudent ? focusStudent.name : focusStudentId}
+                  <Button variant="link" size="sm" className="h-auto p-0" onClick={clearFocusStudent}>
+                    แสดงทั้งหมด
+                  </Button>
+                </span>
+              ) : (
+                'บันทึกการให้คำปรึกษาทั้งหมด'
+              )}
+            </CardDescription>
             <div className="flex items-center gap-2 pt-4">
               <Search className="h-4 w-4 text-muted-foreground" />
               <Input

@@ -8,40 +8,30 @@ header("Content-Type: application/json; charset=UTF-8");
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(200); exit(); }
 
 require_once __DIR__ . '/../../middlewares/auth_middleware.php';
-require_once __DIR__ . '/../../Admin/AssignStudents/assign_students_helpers.php';
-$user_id = $_SESSION['user_id'];
-
-$pdo = new PDO("mysql:host=db;dbname=MYSQL_DATABASE;charset=utf8mb4", "MYSQL_USER", "MYSQL_PASSWORD");
-$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+require_once __DIR__ . '/../../../config/config.php';
+require_once __DIR__ . '/advise_notes_helpers.php';
 
 try {
-    // หา faculty_id ของคนที่ล็อกอิน (username = faculty_id)
-    $stmt_fac = $pdo->prepare("SELECT username FROM users WHERE user_id = ? LIMIT 1");
-    $stmt_fac->execute([$user_id]);
-    $faculty_id = $stmt_fac->fetchColumn();
+    // ใช้การเชื่อมต่อกลาง (อ่านชื่อฐานข้อมูล/รหัสผ่านจาก config) เดิมเขียนค่าตายตัวไว้
+    // ทำให้บนเครื่อง hosting ที่ชื่อฐานข้อมูลต่างออกไปเชื่อมต่อไม่ได้
+    $pdo = new Connect();
+    $actor = adviseNotesActor($pdo, $_SESSION['user_id']);
 
-    // ดึงเฉพาะนักศึกษาในความดูแล (student_advisor_mapping) ถ้ามีการ map ไว้
-    $advisorType = assignStudentsResolveType('advisor');
-    [$typeSql, $typeParams] = assignStudentsTypeCondition($advisorType, 'sam');
+    // รายชื่อสำหรับเลือกตอนเพิ่มบันทึก = นักศึกษาในความดูแลของอาจารย์คนนี้เท่านั้น
+    // (เดิมถ้ายังไม่มีนักศึกษาในความดูแล จะดึงนักศึกษาทั้งคณะมาให้เลือก ทำให้บันทึกให้ใครก็ได้)
+    [$adviseeSql, $adviseeParams] = adviseNotesAdviseeCondition('s.student_id');
+    $stmt = $pdo->prepare("
+        SELECT s.student_id AS id,
+               CONCAT(IFNULL(s.title,''), s.first_name_th, ' ', s.last_name_th) AS name
+        FROM student s
+        WHERE {$adviseeSql}
+        ORDER BY s.student_id ASC
+    ");
+    $stmt->execute($adviseeParams + [':advisor_faculty_id' => $actor['faculty_id']]);
 
-    $sql = "SELECT DISTINCT s.student_id as id, CONCAT(IFNULL(s.title,''), s.first_name_th, ' ', s.last_name_th) as name
-            FROM student_advisor_mapping sam
-            JOIN student s ON sam.student_id = s.student_id
-            WHERE sam.faculty_id = :faculty_id
-              AND $typeSql
-            ORDER BY s.student_id ASC";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($typeParams + [':faculty_id' => $faculty_id]);
-    $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    // ถ้ายังไม่มีการ map ที่ปรึกษา ให้เลือกจากนักศึกษาทั้งหมดไปก่อน (ระบบยังใช้งานได้)
-    if (empty($students)) {
-        $students = $pdo->query("SELECT student_id as id, CONCAT(IFNULL(title,''), first_name_th, ' ', last_name_th) as name
-                                 FROM student ORDER BY student_id ASC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    echo json_encode(["status" => "success", "data" => $students], JSON_UNESCAPED_UNICODE);
+    echo json_encode(["status" => "success", "data" => $stmt->fetchAll(PDO::FETCH_ASSOC)], JSON_UNESCAPED_UNICODE);
 } catch (PDOException $e) {
+    error_log('[AdviseNotes] get students: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+    echo json_encode(["status" => "error", "message" => "ไม่สามารถโหลดรายชื่อนักศึกษาได้"], JSON_UNESCAPED_UNICODE);
 }

@@ -152,3 +152,13 @@ After the reset, activities contain only a name, display order and one Google Dr
 link. Project imports use the single `โครงการ` sheet: the first row for each
 `project_id` is the project master and following rows repeat only that code with an
 activity name and Google Drive link. Budgets exist only on the master row.
+
+## Practice locations primary key (2026-11-29)
+
+`practice_locations.id` had no PRIMARY KEY / AUTO_INCREMENT. On servers with a
+non-strict `sql_mode`, every row added from the page got `id = 0`, so the delete
+button on "จัดการแหล่งฝึกภาคปฏิบัติ" could not target a single row. Back up the
+database, then run `2026-11-29-practice-locations-primary-key.sql` once. It keeps
+existing positive unique ids, gives rows with id 0/NULL or a duplicated id a new
+unique id, then adds PRIMARY KEY + AUTO_INCREMENT. No other table references this id.
+Running it again by mistake stops at the first statement without changing data.

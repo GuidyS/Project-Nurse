@@ -150,7 +150,14 @@ export default function PracticeLocationsManage() {
   const executeDelete = async () => {
     if (itemToDelete === null) return;
     const item = data[itemToDelete];
-    if (item.id) {
+    // แถวที่ไม่มีรหัส (id = 0) ระบุแถวเดียวไม่ได้ ห้ามส่งลบเงียบ ๆ แล้วปิดกล่องเหมือนลบสำเร็จ
+    if (!item.id) {
+      toast({
+        title: "ลบล้มเหลว",
+        description: "รายการนี้ไม่มีรหัสในฐานข้อมูล กรุณาแจ้งผู้ดูแลระบบให้รัน migration 2026-11-29-practice-locations-primary-key.sql",
+        variant: "destructive",
+      });
+    } else {
       try {
         const res = await api.delete(`/index.php?page=practice-locations&id=${item.id}`);
         if (res.data?.status === "success") {

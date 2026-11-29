@@ -23,6 +23,7 @@ import api from "@/lib/axios";
 import { useAcademicYearSelection } from "@/hooks/use-academic-year";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { academicYearOptions } from "@/lib/academicYear";
+import * as XLSX from "xlsx";
 
 type BudgetSource = string;
 
@@ -227,7 +228,7 @@ const getDocumentVariant = (code?: string) => {
   return "destructive" as const;
 };
 
-const downloadCsv = (rows: AnnualProjectReportRow[], academicYear: string) => {
+const downloadExcel = (rows: AnnualProjectReportRow[], academicYear: string) => {
   const headers = [
     "ปีการศึกษา",
     "ยุทธศาสตร์",
@@ -240,7 +241,8 @@ const downloadCsv = (rows: AnnualProjectReportRow[], academicYear: string) => {
     "ลิงก์สรุปโครงการ",
   ];
 
-  const csvRows = rows.map((row) => [
+  // งบประมาณเก็บเป็นตัวเลขจริง เพื่อให้รวม/กรองต่อใน Excel ได้
+  const dataRows = rows.map((row) => [
     row.academicYear,
     row.strategy,
     row.projectCode || row.parentProjectCode || "",
@@ -252,16 +254,11 @@ const downloadCsv = (rows: AnnualProjectReportRow[], academicYear: string) => {
     row.summaryReportUrl || "",
   ]);
 
-  const csv = [headers, ...csvRows]
-    .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-    .join("\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `รายงานงบประมาณและโครงการ-${academicYear}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+  const sheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+  sheet["!cols"] = [10, 24, 16, 48, 28, 14, 14, 18, 40].map((wch) => ({ wch }));
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, `รายงานปี ${academicYear}`);
+  XLSX.writeFile(workbook, `รายงานงบประมาณและโครงการ-${academicYear}.xlsx`);
 };
 
 export default function Reports() {
@@ -369,9 +366,9 @@ export default function Reports() {
             ภาพรวมงบแผน โครงการ กิจกรรมย่อย และเอกสารประกอบของคณะพยาบาลศาสตร์
           </p>
         </div>
-        <Button className="gap-2" disabled={resultsPending || !reportData} onClick={() => downloadCsv(filteredRows, academicYear)}>
+        <Button className="gap-2" disabled={resultsPending || !reportData} onClick={() => downloadExcel(filteredRows, academicYear)}>
           <Download className="h-4 w-4" />
-          ส่งออก CSV
+          ส่งออก Excel
         </Button>
       </div>
 

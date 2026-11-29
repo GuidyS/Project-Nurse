@@ -147,6 +147,10 @@
             case 'manage-role':
                 require_once 'components/Admin/ManageUsers/manage-role.php';
                 break;
+            // ผลสอบใบประกอบวิชาชีพของนักศึกษา (ผู้ดูแลระบบบันทึก นักศึกษาดูได้อย่างเดียว)
+            case 'admin-student-license':
+                require_once 'components/Admin/StudentLicense/student_license.php';
+                break;
             case 'get-audit-logs':
                 require_once 'components/Admin/AuditLogs/get-audit-logs.php';
                 break;
