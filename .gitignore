@@ -31,6 +31,8 @@ dist-ssr
 # backend
 
 config.php
+!/backend/src/config/config.php
+/backend/src/config/config.local.php
 /mysql-data
 /mysql-data-backup
 /deploy-staging/
