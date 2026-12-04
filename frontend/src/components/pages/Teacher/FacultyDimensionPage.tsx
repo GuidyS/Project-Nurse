@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import api from "@/lib/axios";
+import { uploadUrl } from "@/lib/uploadUrl";
 import FacultyDirectoryPage from "@/components/pages/Teacher/FacultyDirectoryPage";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -164,13 +165,15 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
   );
 }
 
-function FacultyIdentity({ faculty }: { faculty: FacultyWorkload }) {
+function FacultyIdentity({ faculty, showAvatar = true }: { faculty: FacultyWorkload; showAvatar?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <Avatar className="h-9 w-9 border">
-        {faculty.profile_picture && <AvatarImage src={faculty.profile_picture} alt={faculty.name} />}
-        <AvatarFallback className="text-xs">{initials(faculty.name)}</AvatarFallback>
-      </Avatar>
+      {showAvatar && (
+        <Avatar className="h-9 w-9 border">
+          {faculty.profile_picture && <AvatarImage src={uploadUrl(faculty.profile_picture)} alt={faculty.name} />}
+          <AvatarFallback className="text-xs">{initials(faculty.name)}</AvatarFallback>
+        </Avatar>
+      )}
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-foreground">{faculty.name}</p>
         <p className="text-xs text-muted-foreground">{faculty.faculty_id}</p>
@@ -420,7 +423,7 @@ function FacultyDimensionContent({ dimension }: { dimension: FacultyDimension })
                   const active = facultyHasWorkload(faculty, dimension);
                   return (
                     <TableRow key={faculty.faculty_id} className="cursor-pointer" onClick={() => setSelectedFaculty(faculty)}>
-                      <TableCell><FacultyIdentity faculty={faculty} /></TableCell>
+                      <TableCell><FacultyIdentity faculty={faculty} showAvatar={dimension !== "research"} /></TableCell>
                       {dimension === "teaching" && <>
                         <TableCell className="font-semibold">{faculty.teaching.courses} วิชา</TableCell>
                         <TableCell>{faculty.teaching.ylo}</TableCell>

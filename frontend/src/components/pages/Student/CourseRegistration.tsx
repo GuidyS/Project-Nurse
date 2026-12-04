@@ -214,7 +214,8 @@ export default function CourseRegistration() {
 
       {/* หน้าต่างเลือกวิชา — แสดงรายวิชาทั้งหมดตามหน้า "จัดการหลักสูตร" */}
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        <DialogContent className="app-dialog-2xl" onInteractOutside={(e) => e.preventDefault()}>
+        {/* กว้าง 5xl ให้เห็นทุกคอลัมน์โดยไม่ต้องเลื่อนซ้าย-ขวา (2xl เดิมแคบจนคอลัมน์ "ลงทะเบียน" ตกขอบ) */}
+        <DialogContent className="app-dialog-5xl" onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <BookOpen className="h-5 w-5 text-primary" /> ลงทะเบียนวิชา
@@ -246,7 +247,7 @@ export default function CourseRegistration() {
             />
           </div>
 
-          <div className="max-h-[22rem] overflow-auto overscroll-contain rounded-md border [&>div]:overflow-visible">
+          <div className="max-h-[60vh] overflow-auto overscroll-contain rounded-md border [&>div]:overflow-visible">
             {subjects.length === 0 ? (
               <div className="py-10 text-center text-muted-foreground space-y-2">
                 <AlertCircle className="h-8 w-8 mx-auto text-amber-500" />

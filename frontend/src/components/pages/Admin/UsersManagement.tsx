@@ -22,6 +22,15 @@ import { SearchInput } from "@/components/shared/SearchInput";
 import { TableStateRow } from "@/components/shared/TableStateRow";
 import { AssignRoleDialog } from "@/components/pages/Admin/AssignRoleDialog";
 import { downloadUserImportTemplate } from "@/lib/userImportTemplate";
+import { StudentLicenseFields } from "@/components/pages/Admin/StudentLicenseFields";
+import {
+  draftFromCurrent,
+  loadStudentLicense,
+  saveStudentLicense,
+  validateStudentLicenseDraft,
+  type StudentLicenseCurrent,
+  type StudentLicenseDraft,
+} from "@/lib/studentLicense";
 
 interface User {
   id: string;
@@ -137,6 +146,9 @@ export default function UsersManagement() {
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editingUserRole, setEditingUserRole] = useState<number | null>(null);
   const [detailForm, setDetailForm] = useState<any>({});
+  // ผลสอบใบประกอบวิชาชีพของนักศึกษา (ผู้ดูแลระบบเป็นผู้บันทึก)
+  const [licenseCurrent, setLicenseCurrent] = useState<StudentLicenseCurrent | null>(null);
+  const [licenseDraft, setLicenseDraft] = useState<StudentLicenseDraft>(() => draftFromCurrent(null));
   const [pdfLinks, setPdfLinks] = useState<Record<string, string>>({});
   const [selectedPdfField, setSelectedPdfField] = useState("nursing_council_file");
   const [savedDocuments, setSavedDocuments] = useState<Array<{
@@ -202,7 +214,22 @@ export default function UsersManagement() {
         setSelectedPdfField(res.data.data.role_id === 3 ? "student_id_card_file" : "nursing_council_file");
         setDetailForm(res.data.data.details || {});
         setSavedDocuments(Array.isArray(res.data.data.uploaded_documents) ? res.data.data.uploaded_documents : []);
+        setLicenseCurrent(null);
+        setLicenseDraft(draftFromCurrent(null));
         setIsEditDialogOpen(true);
+
+        const studentId = res.data.data.role_id === 3 ? String(res.data.data.details?.student_id ?? "") : "";
+        if (studentId) {
+          loadStudentLicense(studentId)
+            .then((current) => {
+              setLicenseCurrent(current);
+              setLicenseDraft(draftFromCurrent(current));
+            })
+            .catch(() => {
+              setLicenseCurrent({});
+              toast({ title: "โหลดผลสอบใบประกอบวิชาชีพไม่สำเร็จ", variant: "destructive" });
+            });
+        }
       }
     } catch (error) {
       toast({ title: "ดึงข้อมูลผู้ใช้ล้มเหลว", variant: "destructive" });
@@ -211,6 +238,16 @@ export default function UsersManagement() {
 
   // 🎯 บันทึกข้อมูลที่แก้ไข
   const handleSaveEdit = async () => {
+    const licenseStudentId = editingUserRole === 3 ? String(detailForm.student_id ?? "") : "";
+    // ตรวจหลักฐานผลสอบก่อน จะได้ไม่บันทึกข้อมูลส่วนอื่นไปครึ่งเดียว
+    if (licenseStudentId) {
+      const licenseError = validateStudentLicenseDraft(licenseDraft, licenseCurrent);
+      if (licenseError) {
+        toast({ title: "กรุณาตรวจสอบผลสอบใบประกอบวิชาชีพ", description: licenseError, variant: "destructive" });
+        return;
+      }
+    }
+
     try {
       setIsSaving(true);
 
@@ -221,6 +258,9 @@ export default function UsersManagement() {
       };
 
       await api.post("/index.php?page=manage-user", payload);
+      if (licenseStudentId && licenseCurrent !== null) {
+        await saveStudentLicense(licenseStudentId, licenseDraft);
+      }
 
       toast({ title: "อัปเดตข้อมูลสำเร็จ" });
       setIsEditDialogOpen(false);
@@ -468,7 +508,7 @@ export default function UsersManagement() {
     <>
       <div className="app-page">
         <PageHeader
-          title="จัดการผู้ใช้"
+          title="จัดการข้อมูลผู้ใช้"
           description="สร้างบัญชีจากข้อมูลอาจารย์/นักศึกษา แก้ไข ลบ และมอบบทบาท"
           actions={<>
             <Button variant="outline" className="gap-2" onClick={() => setIsAcademicSettingsOpen(true)}>
@@ -681,7 +721,7 @@ export default function UsersManagement() {
               <>
                 <div className="col-span-2 flex items-start gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>ข้อมูลของนักศึกษาแก้ไขได้เฉพาะเจ้าของบัญชีในหน้า "ข้อมูลส่วนตัว" ผู้ดูแลระบบเปลี่ยนได้เฉพาะสถานะเท่านั้น</span>
+                  <span>ข้อมูลของนักศึกษาแก้ไขได้เฉพาะเจ้าของบัญชีในหน้า "ข้อมูลส่วนตัว" ผู้ดูแลระบบเปลี่ยนได้เฉพาะสถานะและผลสอบใบประกอบวิชาชีพ</span>
                 </div>
 
                 <ReadOnlyField label="คำนำหน้า" value={detailForm.title} />
@@ -757,6 +797,12 @@ export default function UsersManagement() {
                 {STUDENT_STATUS_NEEDS_REASON.includes(detailForm.status) && detailForm.dropout_date && (
                   <ReadOnlyField label="วันที่เปลี่ยนสถานะ" value={detailForm.dropout_date} note="ระบบบันทึกให้อัตโนมัติ" />
                 )}
+                <StudentLicenseFields
+                  current={licenseCurrent}
+                  draft={licenseDraft}
+                  onChange={setLicenseDraft}
+                  disabled={isSaving}
+                />
                 <PdfUploadSection
                   readOnly
                   description="นักศึกษาเป็นผู้บันทึกลิงก์เองที่หน้า Portfolio — ผู้ดูแลระบบดูได้อย่างเดียว"

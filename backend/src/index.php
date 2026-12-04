@@ -67,6 +67,9 @@
             case 'profile':
                 require_once 'components/ProfilePage/get_profile.php';
                 break;
+            case 'media':
+                require_once 'components/Media/read_media.php';
+                break;
             case 'manage-faculty-extras':
                 require_once 'components/ProfilePage/manage_faculty_extras.php';
                 break;
@@ -146,6 +149,10 @@
                 break;
             case 'manage-role':
                 require_once 'components/Admin/ManageUsers/manage-role.php';
+                break;
+            // ผลสอบใบประกอบวิชาชีพของนักศึกษา (ผู้ดูแลระบบบันทึก นักศึกษาดูได้อย่างเดียว)
+            case 'admin-student-license':
+                require_once 'components/Admin/StudentLicense/student_license.php';
                 break;
             case 'get-audit-logs':
                 require_once 'components/Admin/AuditLogs/get-audit-logs.php';

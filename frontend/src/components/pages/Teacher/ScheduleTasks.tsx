@@ -233,7 +233,7 @@ export default function ScheduleTasks() {
       <div className="space-y-6">
         <div className="app-page-header">
           <div>
-            <h1 className="app-page-title">Schedule Task</h1>
+            <h1 className="app-page-title">ตารางงาน/ภารกิจ</h1>
             <p className="app-page-description">มอบหมายงานให้นักศึกษาฝึกปฏิบัติ</p>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={(open) => {

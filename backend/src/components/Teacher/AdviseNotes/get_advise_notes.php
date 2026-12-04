@@ -14,20 +14,23 @@ if (!isset($_SESSION['user_id'])) {
 }
 $advisor_user_id = $_SESSION['user_id'];
 
-$pdo = new PDO("mysql:host=db;dbname=MYSQL_DATABASE;charset=utf8mb4", "MYSQL_USER", "MYSQL_PASSWORD");
-$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+require_once __DIR__ . '/../../../config/config.php';
+require_once __DIR__ . '/advise_notes_helpers.php';
 
 try {
-    // 1. ดึง role ของผู้ใช้
-    $roleStmt = $pdo->prepare("SELECT role_id, username FROM users WHERE user_id = ?");
-    $roleStmt->execute([$advisor_user_id]);
-    $user = $roleStmt->fetch(PDO::FETCH_ASSOC);
-    $roleId = (int)$user['role_id'];
-    $facultyId = $user['username']; // faculty_id
+    // ใช้การเชื่อมต่อกลาง (อ่านชื่อฐานข้อมูล/รหัสผ่านจาก config) เดิมเขียนค่าตายตัวไว้
+    // ทำให้บนเครื่อง hosting ที่ชื่อฐานข้อมูลต่างออกไปเชื่อมต่อไม่ได้
+    $pdo = new Connect();
 
-    // 2. ถ้าเป็น Dean (5) หรือ Admin (1) ดูได้ทั้งหมด
-    // ถ้าเป็น Teacher (2) ดูได้เฉพาะเด็กที่ตนเองเป็นที่ปรึกษาอยู่ (status = 'active')
-    if ($roleId === 1 || $roleId === 5) {
+    // 1. ดึง role ของผู้ใช้
+    $actor = adviseNotesActor($pdo, $advisor_user_id);
+    $roleId = $actor['role_id'];
+    $facultyId = $actor['faculty_id'];
+
+    // 2. Admin หรือคณบดี (อาจารย์ที่มีตำแหน่งคณบดี) ดูได้ทั้งหมด
+    // อาจารย์ทั่วไปดูได้เฉพาะนักศึกษาที่อยู่ในความดูแลตอนนี้
+    // (ตาราง student_advisor_mapping ไม่มีคอลัมน์ status แล้ว — ใช้ advisor_type แทน)
+    if ($actor['is_admin'] || $actor['is_dean']) {
         $sql = "SELECT
                     a.advice_id as id,
                     s.student_id as studentId,
@@ -42,6 +45,7 @@ try {
         $stmt = $pdo->prepare($sql);
         $stmt->execute();
     } else {
+        [$adviseeSql, $adviseeParams] = adviseNotesAdviseeCondition('a.student_id');
         $sql = "SELECT
                     a.advice_id as id,
                     s.student_id as studentId,
@@ -52,13 +56,10 @@ try {
                     a.advice_note as summary
                 FROM advice_log a
                 JOIN student s ON a.student_id = s.student_id
-                WHERE a.student_id IN (
-                    SELECT student_id FROM student_advisor_mapping 
-                    WHERE faculty_id = ? AND status = 'active'
-                )
+                WHERE {$adviseeSql}
                 ORDER BY a.created_at DESC";
         $stmt = $pdo->prepare($sql);
-        $stmt->execute([$facultyId]);
+        $stmt->execute($adviseeParams + [':advisor_faculty_id' => $facultyId]);
     }
     
     $notes = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -80,6 +81,7 @@ try {
 
     echo json_encode(["status" => "success", "data" => ["notes" => $notes, "stats" => $stats]], JSON_UNESCAPED_UNICODE);
 } catch (PDOException $e) {
+    error_log('[AdviseNotes] get notes: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+    echo json_encode(["status" => "error", "message" => "ไม่สามารถโหลดประวัติการให้คำปรึกษาได้"], JSON_UNESCAPED_UNICODE);
 }

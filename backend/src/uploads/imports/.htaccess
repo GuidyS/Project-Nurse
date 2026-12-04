@@ -1,0 +1,2 @@
+# Import archives can contain sensitive bulk records and are never public.
+Require all denied

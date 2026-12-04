@@ -472,8 +472,8 @@ const CoursesPage = () => {
       {/* Header */}
       <div className="app-page-header">
         <div>
-          <h1 className="app-page-title">รายวิชาที่สอน {courses.length} วิชา</h1>
-          <p className="app-page-description">จัดการรายวิชาและบันทึกผลการเรียน</p>
+          <h1 className="app-page-title">วิชาที่รับผิดชอบ</h1>
+          <p className="app-page-description">รายวิชาที่สอน {courses.length} วิชา · จัดการรายวิชาและบันทึกผลการเรียน</p>
         </div>
       </div>
 

@@ -1,0 +1,2 @@
+# Scheduled jobs are CLI-only and must never be invoked directly over HTTP.
+Require all denied

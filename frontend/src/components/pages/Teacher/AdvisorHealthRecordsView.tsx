@@ -200,7 +200,7 @@ export default function AdvisorHealthRecordsView() {
     <div className="p-6 space-y-6 animate-fade-in max-w-7xl mx-auto">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold text-foreground">นักศึกษาในความดูแล</h1>
+          <h1 className="text-2xl font-bold text-foreground">ข้อมูลสุขภาพนักศึกษา</h1>
         </div>
         <p className="text-sm text-muted-foreground mt-1">
           ข้อมูลวัคซีน ภาวะสุขภาพ และการประเมินสมรรถนะหลักของนักศึกษา

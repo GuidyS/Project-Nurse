@@ -63,12 +63,11 @@ export default function StudentCompetencyView() {
       <div>
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-bold text-foreground">
-            ผลการประเมินสมรรถนะหลักของนักศึกษาชั้นปีที่ {yearLevel || "—"}{" "}
-            {curriculumYear && `(หลักสูตรปรับปรุง ${curriculumYear})`}
+            ผลการประเมินสมรรถนะหลัก
           </h1>
         </div>
         <p className="text-sm text-muted-foreground mt-0.5">
-          นักศึกษา: <span className="text-foreground font-medium">{studentName}</span>
+          ชั้นปีที่ {yearLevel || "—"}{curriculumYear && ` · หลักสูตรปรับปรุง ${curriculumYear}`} · นักศึกษา: <span className="text-foreground font-medium">{studentName}</span>
           {studentId && ` (รหัส ${studentId})`}
           {academicYear && ` · ปีการศึกษา ${academicYear}`}
         </p>

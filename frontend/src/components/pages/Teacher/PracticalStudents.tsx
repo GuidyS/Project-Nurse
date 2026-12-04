@@ -105,7 +105,7 @@ export default function PracticalStudents() {
       <div className="space-y-6">
         <div className="app-page-header">
           <div className="min-w-0">
-          <h1 className="app-page-title">นักศึกษาฝึกปฏิบัติ</h1>
+          <h1 className="app-page-title">ประเมินผลปฏิบัติการ</h1>
           <p className="app-page-description">จัดการนักศึกษาฝึกปฏิบัติที่อยู่ในความดูแล (สัดส่วน 1:8)</p>
           </div>
         </div>

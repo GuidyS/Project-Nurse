@@ -77,6 +77,11 @@ try {
 
     [$typeSql, $typeParams] = assignStudentsTypeCondition($type, 'sam');
 
+    // ต้องอ่านปีการศึกษาก่อนเปิด transaction: ตัวอ่านค่าตั้งค่าสั่ง CREATE TABLE IF NOT EXISTS
+    // ซึ่ง MySQL จะ commit ให้ทันที (implicit commit) ทำให้ transaction หลุดกลางทาง
+    // ข้อมูลบันทึกครบแต่ $db->commit() ตอนท้ายจะพังด้วย "There is no active transaction"
+    $academicYear = currentAcademicYear(null, $db);
+
     $db->beginTransaction();
 
     $movedCount = 0;
@@ -102,7 +107,6 @@ try {
 
     $insert = $db->prepare("INSERT INTO student_advisor_mapping (student_id, faculty_id, advisor_type, academic_year)
                             VALUES (?, ?, ?, ?)");
-    $academicYear = currentAcademicYear(null, $db);
     foreach ($studentIds as $sid) {
         $insert->execute([$sid, $facultyId, $type['key'], $academicYear]);
     }

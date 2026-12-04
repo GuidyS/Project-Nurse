@@ -27,6 +27,8 @@ export default function Documents() {
   const currentAcademicYear = useAcademicYear();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [yearFilter, setYearFilter] = useState('all');
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [courses, setCourses] = useState<{ subject_code: string, subject_name_th: string }[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -88,13 +90,17 @@ export default function Documents() {
   useEffect(() => { fetchDocuments(); }, []);
 
   const safeDocuments = Array.isArray(documents) ? documents : [];
+  const documentTypes = [...new Set(safeDocuments.map((doc) => doc.type).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+  const academicYears = [...new Set(safeDocuments.map((doc) => String(doc.academic_year)).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
 
   const filteredDocuments = safeDocuments.filter((doc) => {
     const searchLower = searchTerm.toLowerCase();
     return (
-      (doc.name || '').toLowerCase().includes(searchLower) ||
-      (doc.type || '').toLowerCase().includes(searchLower) ||
-      (doc.course || '').toLowerCase().includes(searchLower)
+      (typeFilter === 'all' || doc.type === typeFilter) &&
+      (yearFilter === 'all' || String(doc.academic_year) === yearFilter) &&
+      ((doc.name || '').toLowerCase().includes(searchLower) ||
+        (doc.type || '').toLowerCase().includes(searchLower) ||
+        (doc.course || '').toLowerCase().includes(searchLower))
     );
   });
 
@@ -284,14 +290,35 @@ export default function Documents() {
             <CardTitle className="flex items-center justify-between">รายการเอกสาร
               <Badge variant="outline">เอกสารทั้งหมด {documents.length}</Badge>
             </CardTitle>
-            <div className="flex items-center gap-2 pt-4">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="ค้นหาเอกสาร..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="max-w-sm"
-              />
+            <div className="flex flex-wrap items-center gap-3 pt-4">
+              <div className="relative w-full sm:max-w-sm">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="ค้นหาเอกสาร..."
+                  aria-label="ค้นหาเอกสาร"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-full sm:w-[190px]" aria-label="กรองประเภท มคอ.">
+                  <SelectValue placeholder="ประเภท มคอ." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">ทุกประเภท มคอ.</SelectItem>
+                  {documentTypes.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={yearFilter} onValueChange={setYearFilter}>
+                <SelectTrigger className="w-full sm:w-[170px]" aria-label="กรองปีการศึกษา">
+                  <SelectValue placeholder="ปีการศึกษา" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">ทุกปีการศึกษา</SelectItem>
+                  {academicYears.map((year) => <SelectItem key={year} value={year}>ปีการศึกษา {year}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </CardHeader>
 
@@ -353,7 +380,7 @@ export default function Documents() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">ไม่พบข้อมูลเอกสารที่คุณค้นหา</TableCell>
+                    <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">ไม่พบข้อมูลเอกสารตามเงื่อนไขที่เลือก</TableCell>
                   </TableRow>
                 )}
               </TableBody>

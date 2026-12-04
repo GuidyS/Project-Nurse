@@ -21,7 +21,16 @@ import {
   FileCheck,
 } from "lucide-react";
 import api from "@/lib/axios";
+import { uploadUrl } from "@/lib/uploadUrl";
 import { calculateAcademicInfo } from "@/components/pages/ProfilePage";
+import { STUDENT_LICENSE_ITEMS } from "@/lib/studentLicense";
+
+const formatThaiDate = (value: unknown) => {
+  const match = String(value ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return "";
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    .toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+};
 
 interface StudentProfile {
   student_code: string;
@@ -61,6 +70,8 @@ const Transcript = () => {
   const [studentInfo, setStudentInfo] = useState<StudentProfile | null>(null);
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
   const [termGrades, setTermGrades] = useState<TermGradeRecord[]>([]);
+  // ผลสอบใบประกอบวิชาชีพ (ผู้ดูแลระบบเป็นผู้บันทึก นักศึกษาดูได้อย่างเดียว)
+  const [licenseInfo, setLicenseInfo] = useState<Record<string, unknown> | null>(null);
 
   // States สำหรับฟอร์มอัปโหลดใบลงทะเบียน
   const [regYear, setRegYear] = useState<string>(new Date().getFullYear() + 543 + "");
@@ -95,6 +106,13 @@ const Transcript = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    // แยกจากข้อมูลหลัก ถ้าโหลดไม่ได้หน้านี้ยังใช้งานได้ตามปกติ
+    api.get("/index.php?page=profile")
+      .then((res) => setLicenseInfo(res.data?.data ?? null))
+      .catch(() => setLicenseInfo(null));
+  }, []);
 
   // ฟังก์ชันอัปโหลดใบลงทะเบียนเรียน
   const handleUploadRegistration = async (e: React.FormEvent) => {
@@ -165,7 +183,7 @@ const Transcript = () => {
       {/* ส่วนหัวหน้า */}
       <div className="app-page-header">
         <div>
-          <h1 className="app-page-title">ข้อมูลนักศึกษาและการลงทะเบียน</h1>
+          <h1 className="app-page-title">ข้อมูลนักศึกษา</h1>
           <p className="app-page-description">
             จัดการใบลงทะเบียนเรียน และดูเอกสารผลการเรียนเดิม
           </p>
@@ -238,6 +256,51 @@ const Transcript = () => {
           </Card>
         </div>
       </div>
+
+      {/* ผลสอบใบประกอบวิชาชีพ — ดูอย่างเดียว */}
+      {licenseInfo && (
+        <Card className="shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <FileCheck className="h-4 w-4 text-primary" />
+              ผลสอบใบประกอบวิชาชีพ
+            </CardTitle>
+            <CardDescription>ผู้ดูแลระบบเป็นผู้บันทึกข้อมูลนี้</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2">
+            {STUDENT_LICENSE_ITEMS.map((item) => {
+              const value = licenseInfo[item.passedField];
+              const passed = value === 1 || value === "1" || value === true;
+              const evidencePath = String(licenseInfo[item.pathField] ?? "").replace(/^\//, "");
+              const passedAt = formatThaiDate(licenseInfo[item.passedField + "_at"]);
+              return (
+                <div key={item.key} className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-medium">{item.label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {passed ? (passedAt ? `บันทึกเมื่อ ${passedAt}` : "บันทึกแล้ว") : "ยังไม่ได้บันทึก"}
+                    </p>
+                    {passed && evidencePath && (
+                      <a
+                        href={uploadUrl(evidencePath, apiBaseUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        ดูหลักฐาน
+                      </a>
+                    )}
+                  </div>
+                  <Badge variant={passed ? "default" : "secondary"} className={passed ? "bg-success text-success-foreground" : ""}>
+                    {passed ? "ผ่าน" : "ยังไม่ผ่าน"}
+                  </Badge>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
 
       {/* อาจารย์ผู้ดูแลคนปัจจุบัน */}
       <Card className="shadow-sm">
@@ -392,7 +455,7 @@ const Transcript = () => {
                       </TableCell>
                       <TableCell className="text-center">
                         <Button variant="outline" size="sm" asChild className="h-8 gap-1 text-xs">
-                          <a href={`${apiBaseUrl}/${item.file_path}`} target="_blank" rel="noopener noreferrer">
+                          <a href={uploadUrl(item.file_path, apiBaseUrl)} target="_blank" rel="noopener noreferrer">
                             <ExternalLink className="h-3.5 w-3.5" />
                             เปิดดูไฟล์
                           </a>
@@ -474,7 +537,7 @@ const Transcript = () => {
                       </TableCell>
                       <TableCell className="text-center">
                         <Button variant="outline" size="sm" asChild className="h-8 gap-1 text-xs">
-                          <a href={`${apiBaseUrl}/${item.file_path}`} target="_blank" rel="noopener noreferrer">
+                          <a href={uploadUrl(item.file_path, apiBaseUrl)} target="_blank" rel="noopener noreferrer">
                             <ExternalLink className="h-3.5 w-3.5" />
                             เปิดดูไฟล์
                           </a>

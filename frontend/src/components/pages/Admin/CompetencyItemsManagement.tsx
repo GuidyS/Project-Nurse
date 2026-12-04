@@ -236,7 +236,7 @@ export default function CompetencyItemsManagement() {
     <div className="app-page">
       <div className="app-page-header">
         <div>
-          <h1 className="app-page-title">ประเมินสมรรถนะหลักแต่ละชั้นปี (YLO)</h1>
+          <h1 className="app-page-title">ประเมินสมรรถนะหลัก</h1>
           <p className="app-page-description">
             สร้าง/แก้ไข/ลบรายการประเมินตามหัวข้อ PLO แต่ละหลักสูตรและชั้นปี — รายการเหล่านี้คือ Sub PLO
             ที่หน้า "จัดการ CLO รายวิชา" จะดึงไปใช้ตาม YLO ของรายวิชา (ระบบออกรหัสให้อัตโนมัติ)

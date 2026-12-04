@@ -1,0 +1,3 @@
+# Endpoints must be reached through /api/index.php?page=... so the central
+# security and response setup always runs. PHP require/include remains allowed.
+Require all denied

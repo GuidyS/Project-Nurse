@@ -656,7 +656,7 @@ export default function CurriculumCycles() {
     <div className="app-page">
       <div className="app-page-header">
         <div>
-          <h1 className="app-page-title">จัดการหลักสูตร</h1>
+          <h1 className="app-page-title">จัดการหลักสูตรรอบ 5 ปี</h1>
           <p className="app-page-description">
             กำหนดรายวิชาของหลักสูตรแต่ละรอบ (ปรับปรุงทุก {CURRICULUM_SPAN} ปี) ด้วยไฟล์ Excel หรือเพิ่ม-ลดรายวิชาทีละวิชา
           </p>

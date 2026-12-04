@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { ShieldAlert, Loader2, ChevronLeft, ExternalLink } from "lucide-react";
 import api from "@/lib/axios";
+import { uploadUrl } from "@/lib/uploadUrl";
 import type { AdvisorDetailPanelProps } from "./advisorStudent";
 
 interface DoseItem {
@@ -222,7 +223,7 @@ export default function AdvisorVaccinationDetail({ student, onBack }: AdvisorDet
                             {group.evidence_file_path && (
                               <div className="pt-1 pointer-events-auto">
                                 <a
-                                  href={`${apiBaseUrl}/${group.evidence_file_path}`}
+                                  href={uploadUrl(group.evidence_file_path, apiBaseUrl)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline font-medium"

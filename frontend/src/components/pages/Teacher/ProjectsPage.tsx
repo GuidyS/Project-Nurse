@@ -1309,7 +1309,7 @@ const ProjectsPage = () => {
   return (
     <div className="app-page animate-fade-in">
       <PageHeader
-        title="จัดการโครงการ"
+        title="โครงการและวิจัย"
         description="สร้าง แก้ไข และติดตามสถานะโครงการภาควิชา"
         actions={canManageProjects ? <>
             <Button

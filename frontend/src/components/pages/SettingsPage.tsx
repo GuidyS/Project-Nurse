@@ -129,7 +129,7 @@ const SettingsPage = () => {
       {/* Header */}
       <div className="app-page-header">
         <div>
-          <h1 className="app-page-title">ตั้งค่า</h1>
+          <h1 className="app-page-title">การตั้งค่า</h1>
           <p className="app-page-description">จัดการการแจ้งเตือนและความปลอดภัยของบัญชีผู้ใช้</p>
         </div>
       </div>

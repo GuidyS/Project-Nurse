@@ -336,7 +336,7 @@ export default function DeanDashboard() {
     <div className="space-y-5 pb-10 animate-fade-in">
       <div className="app-page-header">
         <div className="min-w-0">
-          <h1 className="app-page-title">แดชบอร์ดคณบดี</h1>
+          <h1 className="app-page-title">แดชบอร์ด KPI คณะ</h1>
           <p className="app-page-description">
             ภาพรวมคณะพยาบาลศาสตร์ในหน้าเดียว สำหรับติดตามนักศึกษา บุคลากร งานวิจัย โครงการ และงบประมาณ
           </p>

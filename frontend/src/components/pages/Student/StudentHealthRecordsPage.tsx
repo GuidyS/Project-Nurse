@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { Activity, Save, Loader2, AlertCircle, ImagePlus, X, ClipboardList, Calendar } from "lucide-react";
 import api from "@/lib/axios";
+import { uploadUrl } from "@/lib/uploadUrl";
 
 // UI Components สำหรับ Dialog ยืนยัน
 import {
@@ -67,9 +68,7 @@ export default function StudentHealthRecordsPage() {
   } | null>(null);
 
   const getImageUrl = (path: string) => {
-    const baseUrl = api.defaults.baseURL || "";
-    const rootUrl = baseUrl.replace(/\/api\/?$/, "");
-    return `${rootUrl}/${path}`;
+    return uploadUrl(path, api.defaults.baseURL);
   };
 
   const calculateBMI = useCallback((heightStr: string, weightStr: string): string => {
@@ -289,7 +288,7 @@ export default function StudentHealthRecordsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">ภาวะสุขภาพ</h1>
+            <h1 className="text-2xl font-bold tracking-tight">ข้อมูลภาวะสุขภาพ</h1>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
             ข้อมูลภาวะสุขภาพโดยรวม ส่วนสูง น้ำหนัก และแนบหลักฐาน (ถ้ามี) ของนักศึกษาในแต่ละชั้นปี

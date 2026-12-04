@@ -58,10 +58,12 @@ try {
     $result = [];
     foreach($logs as $log) {
         
-        $roleStr = 'นักศึกษา';
-        if ($log['role_id'] == 1) $roleStr = 'ผู้ดูแลระบบ';
-        else if ($log['role_id'] == 2) $roleStr = 'อาจารย์';
-        else if ($log['role_id'] == 5) $roleStr = 'คณบดี';
+        // roleKey ใช้กรองที่หน้าเว็บ (ค่าคงที่ ไม่เปลี่ยนตามภาษา) ส่วน roleStr ใช้แสดงผล
+        $roleKey = 'other';
+        $roleStr = 'ยังไม่กำหนดบทบาท';
+        if ($log['role_id'] == 1) { $roleKey = 'admin'; $roleStr = 'ผู้ดูแลระบบ'; }
+        else if ($log['role_id'] == 2) { $roleKey = 'teacher'; $roleStr = 'อาจารย์'; }
+        else if ($log['role_id'] == 3) { $roleKey = 'student'; $roleStr = 'นักศึกษา'; }
 
         // ส่ง Action กลับเป็นคำดั้งเดิมให้ระบบ Frontend แสดงป้ายสี (สร้าง, แก้ไข, ลบ)
         $actionRaw = strtolower($log['action']);
@@ -80,6 +82,7 @@ try {
             case 'portfolio': $resourceTh = 'แฟ้มสะสมผลงาน'; break;
             case 'student_vaccinations': $resourceTh = 'ประวัติวัคซีน'; break;
             case 'student_health_records': $resourceTh = 'ประวัติสุขภาพ'; break;
+            case 'student_license': $resourceTh = 'ผลสอบใบประกอบวิชาชีพ'; break;
             case 'assign_instructors': $resourceTh = 'มอบหมายผู้สอน'; break;
             case 'assign_students': $resourceTh = 'มอบหมายนักศึกษา'; break;
             case 'project_documents': 
@@ -189,6 +192,7 @@ try {
             'timestamp' => $log['timestamp'],
             'user' => $log['user'] ?: 'Unknown User',
             'userRole' => $roleStr,
+            'roleKey' => $roleKey,
             'action' => $actionRaw,
             'resource' => $resourceTh ?: 'ระบบ',
             'details' => $details,

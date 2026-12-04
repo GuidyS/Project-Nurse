@@ -117,7 +117,7 @@ export default function CLOMap() {
       <div className="space-y-6">
         <div className="app-page-header">
           <div>
-            <h1 className="app-page-title">CLO Map</h1>
+            <h1 className="app-page-title">ตาราง CLO Map</h1>
             <p className="app-page-description">แผนที่การเชื่อมโยงรายวิชากับผลลัพธ์การเรียนรู้ระดับหลักสูตร (PLO)</p>
           </div>
         </div>
@@ -133,7 +133,7 @@ return (
       <div className="space-y-6">
         <div className="app-page-header">
           <div>
-            <h1 className="app-page-title">CLO Map</h1>
+            <h1 className="app-page-title">ตาราง CLO Map</h1>
             <p className="app-page-description">แผนที่การเชื่อมโยงรายวิชากับผลลัพธ์การเรียนรู้ระดับหลักสูตร (PLO)</p>
           </div>
           <div className="flex gap-2">

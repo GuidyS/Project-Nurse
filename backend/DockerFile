@@ -24,6 +24,8 @@ RUN echo "upload_max_filesize=50M\npost_max_size=120M\nmax_file_uploads=50" > /u
 
 # เปิดใช้งาน rewrite module และตั้งค่า ServerName เพื่อลด Error AH00558 (โค้ดเดิมของคุณ)
 RUN a2enmod rewrite
+RUN printf '<Directory /var/www/html>\n    AllowOverride All\n</Directory>\n' > /etc/apache2/conf-available/nurse-htaccess.conf \
+    && a2enconf nurse-htaccess
 RUN echo "ServerName localhost" >> /etc/apache2/apache2.conf
 
 # ตั้งค่าสิทธิ์โฟลเดอร์ html ให้ Apache อ่านไฟล์ได้ (โค้ดเดิมของคุณ)

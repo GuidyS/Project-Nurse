@@ -295,7 +295,7 @@ export default function ExportData() {
       <div className="app-page">
         <div className="app-page-header">
           <div>
-            <h1 className="app-page-title">ส่งออกข้อมูล</h1>
+            <h1 className="app-page-title">ส่งออกข้อมูลระบบ</h1>
             <p className="app-page-description">เลือกข้อมูลที่ต้องการส่งออกทั้งหมดเป็นไฟล์ Excel</p>
           </div>
         </div>

@@ -93,7 +93,7 @@ export default function CourseStudents() {
       <div className="space-y-6 animate-fade-in">
         <div className="app-page-header">
           <div className="min-w-0">
-          <h1 className="app-page-title">ผลสัมฤทธิ์ CLO รายบุคคล</h1>
+          <h1 className="app-page-title">ผล CLO รายบุคคล</h1>
           <p className="app-page-description">ติดตามและประเมินคะแนน Course Learning Outcomes ของนักศึกษา</p>
           </div>
         </div>

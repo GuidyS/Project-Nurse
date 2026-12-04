@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import { Save, Loader2, Trash2, PlusCircle, Calendar, Upload, FileCheck, ExternalLink, X } from "lucide-react";
 import api from "@/lib/axios";
+import { uploadUrl } from "@/lib/uploadUrl";
 
 interface DoseItem {
   id: string;
@@ -315,7 +316,7 @@ export default function StudentVaccinationPage() {
     <div className="space-y-6 max-w-7xl mx-auto p-6 animate-fade-in">
       <div className="app-page-header">
         <div>
-          <h1 className="app-page-title">ข้อมูลภาวะสุขภาพและการได้รับวัคซีนป้องกันโรค</h1>
+          <h1 className="app-page-title">ประวัติการได้รับวัคซีน</h1>
           <p className="app-page-description">
             ประวัติการได้รับภูมิคุ้มกันโรค (อาจารย์ที่ปรึกษาตรวจสอบจากใบรายงานผลตรวจสุขภาพแรกเข้าได้)
           </p>
@@ -444,7 +445,7 @@ export default function StudentVaccinationPage() {
 
                               {group.evidence_file_path && !group.evidence_file && (
                                 <a
-                                  href={`${apiBaseUrl}/${group.evidence_file_path}`}
+                                  href={uploadUrl(group.evidence_file_path, apiBaseUrl)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"

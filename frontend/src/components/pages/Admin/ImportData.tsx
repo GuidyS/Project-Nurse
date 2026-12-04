@@ -122,7 +122,7 @@ export default function ImportData() {
       <div className="app-page">
         <div className="app-page-header">
           <div>
-            <h1 className="app-page-title">นำเข้าข้อมูล</h1>
+            <h1 className="app-page-title">นำเข้าข้อมูลระบบ</h1>
             <p className="app-page-description">อัปโหลดไฟล์ Excel เพื่อนำเข้าข้อมูลเข้าสู่ระบบ</p>
           </div>
         </div>

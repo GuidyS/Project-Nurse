@@ -219,7 +219,7 @@ export default function FiveYearSummaryDashboard() {
     <div className="space-y-6">
       <div className="app-page-header gap-4">
         <div>
-          <h1 className="app-page-title">ผลสรุป 5 ปี</h1>
+          <h1 className="app-page-title">สรุปข้อมูลสะสม 5 ปี</h1>
           <p className="app-page-description">สรุปผลการดำเนินงานหลักสูตร 5 ปีย้อนหลัง</p>
         </div>
         <div className="flex flex-wrap gap-2">

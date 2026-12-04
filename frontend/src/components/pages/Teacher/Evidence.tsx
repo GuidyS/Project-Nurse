@@ -201,7 +201,7 @@ export default function Evidence() {
       <div className="space-y-6">
         <div className="app-page-header">
           <div>
-            <h1 className="app-page-title">หลักฐานการปฏิบัติงาน</h1>
+            <h1 className="app-page-title">หลักฐานการฝึกปฏิบัติ</h1>
             <p className="app-page-description">จัดการหลักฐานการปฏิบัติงานของนักศึกษา</p>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

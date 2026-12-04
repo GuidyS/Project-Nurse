@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Loader2, RefreshCw, Search, Users } from "lucide-react";
+import { ChevronRight, Loader2, RefreshCw, Search } from "lucide-react";
 import api from "@/lib/axios";
 import ProfilePage from "@/components/pages/ProfilePage";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -138,10 +137,7 @@ export default function FacultyDirectoryPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="app-page-header">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-blue-500/10 text-blue-500">
-            <Users className="h-5 w-5" />
-          </div>
+        <div>
           <div>
             <h1 className="app-page-title">บุคลากรภายในคณะ</h1>
             <p className="app-page-description">
@@ -197,15 +193,9 @@ export default function FacultyDirectoryPage() {
                       onClick={() => setSelectedId(person.faculty_id)}
                     >
                       <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-9 w-9 border">
-                            {person.profile_picture && <AvatarImage src={person.profile_picture} alt={person.name} />}
-                            <AvatarFallback className="text-xs">{person.name.trim().charAt(0) || "อ"}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="text-sm font-medium text-foreground">{person.name || "ไม่ระบุชื่อ"}</p>
-                            <p className="text-xs text-muted-foreground">{person.faculty_id}</p>
-                          </div>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{person.name || "ไม่ระบุชื่อ"}</p>
+                          <p className="text-xs text-muted-foreground">{person.faculty_id}</p>
                         </div>
                       </TableCell>
                       <TableCell>

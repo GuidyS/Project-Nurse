@@ -77,7 +77,7 @@ export default function Retention() {
       <div className="p-6 space-y-6 animate-fade-in">
         <div className="app-page-header">
           <div>
-            <h1 className="app-page-title">อัตราการคงอยู่ของนักศึกษา</h1>
+            <h1 className="app-page-title">อัตราคงอยู่ของ นศ.</h1>
             <p className="app-page-description">วิเคราะห์สัดส่วนนักศึกษาคงอยู่และสาเหตุการออกกลางคัน</p>
           </div>
         </div>
@@ -92,7 +92,7 @@ export default function Retention() {
     <div className="p-6 space-y-6 animate-fade-in">
       <div className="app-page-header">
         <div>
-          <h1 className="app-page-title">อัตราการคงอยู่ของนักศึกษา</h1>
+          <h1 className="app-page-title">อัตราคงอยู่ของ นศ.</h1>
           <p className="app-page-description">วิเคราะห์สัดส่วนนักศึกษาคงอยู่และสาเหตุการออกกลางคัน</p>
         </div>
         <div className="flex items-center gap-3">

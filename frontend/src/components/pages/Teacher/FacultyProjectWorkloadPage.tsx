@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FolderKanban, Loader2, RefreshCw, Search } from "lucide-react";
+import { Loader2, RefreshCw, Search } from "lucide-react";
 import api from "@/lib/axios";
 import { useAcademicYearSelection } from "@/hooks/use-academic-year";
 import { academicYearOptions } from "@/lib/academicYear";
@@ -120,10 +120,7 @@ export default function FacultyProjectWorkloadPage({ initialFilter = "all" }: { 
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="app-page-header">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-600">
-            <FolderKanban className="h-5 w-5" />
-          </div>
+        <div>
           <div>
             <h1 className="app-page-title">ภาระงานโครงการ</h1>
             <p className="app-page-description">จำนวนโครงการหลักแยกตามประเภทและอาจารย์ผู้รับผิดชอบ</p>

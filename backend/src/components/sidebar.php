@@ -36,6 +36,21 @@ $roleStmt = $db->prepare("SELECT role_id FROM users WHERE user_id = :user_id LIM
 $roleStmt->execute([':user_id' => $user_id]);
 $roleId = (int)($roleStmt->fetchColumn() ?: 0);
 
+// ตำแหน่งที่ใช้เป็นสิทธิ์ตั้งต้นของแต่ละ role (ชุดเดียวกับ fallback ใน Auth/login.php)
+// - Admin ได้เมนูของตำแหน่ง "เลขา" เสมอ เพราะหน้า "มอบบทบาท" ลบตำแหน่งทั้งหมดออกตอนตั้งเป็น Admin
+//   ถ้าไม่เติมให้ Admin คนใหม่จะไม่มีเมนูจัดการระบบเลย
+// - อาจารย์/นักศึกษาที่ยังไม่ถูกกำหนดตำแหน่ง ได้เมนูของตำแหน่งตั้งต้นตาม role
+$hasPositionStmt = $db->prepare("SELECT 1 FROM user_position WHERE user_id = :user_id LIMIT 1");
+$hasPositionStmt->execute([':user_id' => $user_id]);
+$hasPosition = (bool)$hasPositionStmt->fetchColumn();
+
+$fallbackPositionName = null;
+if ($roleId === 1) {
+    $fallbackPositionName = 'เลขา';
+} elseif (!$hasPosition) {
+    $fallbackPositionName = [2 => 'อาจารย์ประจำ', 3 => 'นักศึกษา'][$roleId] ?? null;
+}
+
 // 2. SQL Query ดึงเมนูตามระบบสิทธิ์
 $sql = "SELECT m.* FROM system_sidebar_menus m 
         WHERE m.is_active = 1
@@ -48,16 +63,8 @@ $sql = "SELECT m.* FROM system_sidebar_menus m
             UNION
             SELECT p2.permission_name FROM permissions p2
             JOIN position_permission pp2 ON p2.permission_id = pp2.permission_id
-            WHERE pp2.position_id = 8
-              AND EXISTS (
-                  SELECT 1 FROM users u
-                  WHERE u.user_id = :student_user_id
-                    AND u.role_id = 3
-              )
-              AND NOT EXISTS (
-                  SELECT 1 FROM user_position up2
-                  WHERE up2.user_id = :student_user_id_no_position
-              )
+            JOIN position pos2 ON pos2.position_id = pp2.position_id
+            WHERE pos2.position_name = :fallback_position
         ) OR m.permission_required IS NULL)
         ORDER BY
             CASE
@@ -69,8 +76,7 @@ $sql = "SELECT m.* FROM system_sidebar_menus m
 $stmt = $db->prepare($sql);
 $stmt->execute([
     ':user_id' => $user_id,
-    ':student_user_id' => $user_id,
-    ':student_user_id_no_position' => $user_id,
+    ':fallback_position' => $fallbackPositionName,
 ]);
 $menu_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

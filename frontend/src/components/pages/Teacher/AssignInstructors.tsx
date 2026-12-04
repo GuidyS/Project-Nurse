@@ -189,7 +189,7 @@ export default function AssignInstructors() {
       <div className="app-page">
         <div className="app-page-header">
           <div>
-            <h1 className="app-page-title">มอบหมาย Course Instructor</h1>
+            <h1 className="app-page-title">จัดอาจารย์ผู้สอน</h1>
             <p className="app-page-description">มอบหมายอาจารย์ประจำวิชาให้กับรายวิชาในหลักสูตร</p>
           </div>
         </div>

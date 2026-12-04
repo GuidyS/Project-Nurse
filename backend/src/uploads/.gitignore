@@ -2,6 +2,8 @@
 *
 !*/
 !.gitignore
+!.htaccess
+!**/.htaccess
 !README.md
 !**/.gitkeep
 !**/*.md
