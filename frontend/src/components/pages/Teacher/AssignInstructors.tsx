@@ -19,14 +19,154 @@ import { useState, useEffect } from 'react';
 import api from '@/lib/axios';
 import { useToast } from '@/hooks/use-toast';
 
+interface InstructorOption {
+  id: string;
+  name: string;
+  courses_count: number;
+}
+
+/**
+ * ช่องเลือกอาจารย์แบบค้นหาได้
+ * ใช้ Combobox (Popover + Command) แทน Select เพราะ Select ของ Radix
+ * มี typeahead ในตัวที่แย่งโฟกัสจากช่องค้นหา และจัดตำแหน่ง popup ใหม่ทุกครั้ง
+ * ทำให้ช่องค้นหาเด้งขึ้นลงและพิมพ์ต่อเนื่องไม่ได้
+ */
+function FacultyPicker({
+  value,
+  onChange,
+  instructors,
+  placeholder,
+  clearLabel,
+  disabledId,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  instructors: InstructorOption[];
+  placeholder: string;
+  /** แสดงตัวเลือก "ไม่มี" ไว้บนสุด สำหรับช่องที่ไม่บังคับ */
+  clearLabel?: string;
+  /** อาจารย์ที่เลือกไม่ได้ในช่องนี้ (เลือกไว้แล้วในอีกช่อง) */
+  disabledId?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const keyword = search.trim().toLowerCase();
+  const filtered = keyword
+    ? instructors.filter(
+        (i) => String(i.name || '').toLowerCase().includes(keyword) || String(i.id || '').toLowerCase().includes(keyword)
+      )
+    : instructors;
+  const selected = instructors.find((i) => i.id === value);
+  const label = selected ? `${selected.name} (${selected.courses_count} วิชา)` : '';
+
+  const pick = (id: string) => {
+    onChange(id);
+    setOpen(false);
+    setSearch('');
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      // modal จำเป็นเมื่อ Popover อยู่ใน Dialog — ไม่งั้น scroll lock ของ Dialog
+      // จะบล็อกล้อเมาส์/ทัชแพดในรายการ (เพราะ popover ถูก portal ออกไปนอก dialog)
+      modal
+    >
+      <PopoverTrigger asChild>
+        <Button variant="outline" role="combobox" aria-expanded={open} className="w-full min-w-0 justify-between font-normal">
+          <span className={`truncate ${label ? '' : 'text-muted-foreground'}`}>{label || placeholder}</span>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[--radix-popover-trigger-width] min-w-[18rem] p-0"
+        align="start"
+        sideOffset={4}
+        // ความสูงกล่องคงที่เสมอ (ดูที่ CommandList) กล่องจึงไม่ถูกคำนวณตำแหน่งใหม่ตอนพิมพ์ค้นหา
+        collisionPadding={12}
+      >
+        <Command
+          // ค้นเองด้วย filtered จึงปิดตัวกรองในตัวของ cmdk
+          shouldFilter={false}
+          loop
+        >
+          <CommandInput placeholder="ค้นหาชื่อหรือรหัสอาจารย์..." value={search} onValueChange={setSearch} />
+          {/* ตรึงความสูงไว้ (ไม่ใช่ max-h) กล่องจะได้ไม่หดขยายตอนกรอง
+              overscroll-contain กัน scroll ทะลุไปเลื่อนหน้าหลังเมื่อเลื่อนสุดรายการ */}
+          <CommandList className="h-[220px] max-h-[220px] overflow-y-auto overscroll-contain">
+            <CommandEmpty>ไม่พบอาจารย์ที่ตรงกับ "{search}"</CommandEmpty>
+            <CommandGroup>
+              {clearLabel && !keyword && (
+                <CommandItem value="__none__" onSelect={() => pick('')}>
+                  <Check className={`mr-2 h-4 w-4 ${value === '' ? 'opacity-100' : 'opacity-0'}`} />
+                  <span className="text-muted-foreground">{clearLabel}</span>
+                </CommandItem>
+              )}
+              {filtered.map((instructor) => (
+                <CommandItem
+                  key={instructor.id}
+                  value={instructor.id}
+                  disabled={instructor.id === disabledId}
+                  onSelect={() => pick(instructor.id)}
+                >
+                  <Check className={`mr-2 h-4 w-4 ${value === instructor.id ? 'opacity-100' : 'opacity-0'}`} />
+                  {instructor.name} ({instructor.courses_count} วิชา)
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** ช่องกรอกชั่วโมงสอน (ทีละครึ่งชั่วโมง) */
+function HoursInput({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <Input
+        type="number"
+        inputMode="decimal"
+        min={0.5}
+        max={999}
+        step={0.5}
+        placeholder="0"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        className="w-20 text-right"
+        aria-label="ชั่วโมงสอน"
+      />
+      <span className="text-sm text-muted-foreground">ชม.</span>
+    </div>
+  );
+}
+
+/** ตรวจชั่วโมงสอน: คืนข้อความผิดพลาด หรือ null ถ้าถูกต้อง */
+const hoursError = (value: string, label: string): string | null => {
+  if (value.trim() === '') return `กรุณาระบุชั่วโมงสอนของ${label}`;
+  const hours = Number(value);
+  if (!Number.isFinite(hours) || hours <= 0 || hours > 999 || (hours * 2) % 1 !== 0) {
+    return `ชั่วโมงสอนของ${label}ต้องอยู่ระหว่าง 0.5–999 ชั่วโมง (ทีละครึ่งชั่วโมง)`;
+  }
+  return null;
+};
+
+const formatHours = (hours: number | null | undefined) =>
+  hours === null || hours === undefined ? '' : `${Number(hours).toLocaleString('th-TH', { maximumFractionDigits: 1 })} ชม.`;
+
 export default function AssignInstructors() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
   const [selectedInstructor, setSelectedInstructor] = useState('');
-  const [instructorSearch, setInstructorSearch] = useState('');
-  const [instructorPickerOpen, setInstructorPickerOpen] = useState(false);
+  const [instructorHours, setInstructorHours] = useState('');
+  const [selectedAssistant, setSelectedAssistant] = useState('');
+  const [assistantHours, setAssistantHours] = useState('');
 
   const [coursesList, setCoursesList] = useState<any[]>([]);
   const [instructorsList, setInstructorsList] = useState<any[]>([]);
@@ -70,20 +210,6 @@ export default function AssignInstructors() {
       (course.instructor && course.instructor.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
-  const filteredInstructors = instructorsList.filter((instructor) => {
-    const keyword = instructorSearch.trim().toLowerCase();
-    if (!keyword) return true;
-    return (
-      String(instructor.name || '').toLowerCase().includes(keyword) ||
-      String(instructor.id || '').toLowerCase().includes(keyword)
-    );
-  });
-
-  const selectedInstructorLabel = (() => {
-    const found = instructorsList.find((i) => i.id === selectedInstructor);
-    return found ? `${found.name} (${found.courses_count} วิชา)` : '';
-  })();
-
   const stats = {
     totalCourses: coursesList.length,
     assigned: coursesList.filter(c => c.instructor_id).length,
@@ -92,12 +218,17 @@ export default function AssignInstructors() {
   };
 
   const handleAssign = async () => {
-    if (!selectedCourse || !selectedInstructor) {
-      toast({
-        title: "แจ้งเตือน",
-        description: "กรุณาเลือกอาจารย์ผู้รับผิดชอบรายวิชานี้",
-        variant: "destructive"
-      });
+    const problem =
+      !selectedCourse || !selectedInstructor
+        ? "กรุณาเลือกอาจารย์ประจำวิชา"
+        : hoursError(instructorHours, "อาจารย์ประจำวิชา") ??
+          (selectedAssistant && selectedAssistant === selectedInstructor
+            ? "อาจารย์ประจำวิชาและอาจารย์ผู้ช่วยสอนต้องเป็นคนละท่าน"
+            : selectedAssistant
+              ? hoursError(assistantHours, "อาจารย์ผู้ช่วยสอน")
+              : null);
+    if (problem) {
+      toast({ title: "แจ้งเตือน", description: problem, variant: "destructive" });
       return;
     }
 
@@ -105,7 +236,10 @@ export default function AssignInstructors() {
       setIsSaving(true);
       const response = await api.post('/index.php?page=save-assign-instructor', {
         subject_code: selectedCourse,
-        faculty_id: selectedInstructor
+        faculty_id: selectedInstructor,
+        instructor_hours: instructorHours,
+        assistant_id: selectedAssistant,
+        assistant_hours: selectedAssistant ? assistantHours : '',
       });
 
       if (response.data.status === 'success') {
@@ -124,11 +258,11 @@ export default function AssignInstructors() {
           variant: "destructive"
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error assigning instructor:", error);
       toast({
         title: "เกิดข้อผิดพลาด",
-        description: "เกิดข้อผิดพลาดในการส่งคำสั่งมอบหมายไปยังเซิร์ฟเวอร์",
+        description: error?.response?.data?.message || "เกิดข้อผิดพลาดในการส่งคำสั่งมอบหมายไปยังเซิร์ฟเวอร์",
         variant: "destructive"
       });
     } finally {
@@ -179,8 +313,9 @@ export default function AssignInstructors() {
     // ดึงค่าอาจารย์คนเดิมที่สอนอยู่ออกมารอใน dropdown ถ้ามี
     const currentCourse = coursesList.find(c => c.id === courseId);
     setSelectedInstructor(currentCourse?.instructor_id || '');
-    setInstructorSearch('');
-    setInstructorPickerOpen(false);
+    setInstructorHours(currentCourse?.instructor_hours != null ? String(currentCourse.instructor_hours) : '');
+    setSelectedAssistant(currentCourse?.assistant_id || '');
+    setAssistantHours(currentCourse?.assistant_hours != null ? String(currentCourse.assistant_hours) : '');
     setIsDialogOpen(true);
   };
 
@@ -283,7 +418,18 @@ export default function AssignInstructors() {
                       <TableCell className="text-center">{course.credits}</TableCell>
                       <TableCell className="text-center">
                         {course.instructor ? (
-                          <Badge className="bg-green-500 px-2.5 py-0.5">{course.instructor}</Badge>
+                          <div className="flex flex-col items-center gap-1">
+                            <Badge className="bg-green-500 px-2.5 py-0.5">
+                              {course.instructor}
+                              {course.instructor_hours != null && <span className="ml-1 font-normal opacity-90">· {formatHours(course.instructor_hours)}</span>}
+                            </Badge>
+                            {course.assistant && (
+                              <span className="text-xs text-muted-foreground">
+                                ผู้ช่วยสอน: {course.assistant}
+                                {course.assistant_hours != null && ` · ${formatHours(course.assistant_hours)}`}
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <Badge variant="destructive" className="px-2.5 py-0.5">ยังไม่มอบหมาย</Badge>
                         )}
@@ -354,11 +500,11 @@ export default function AssignInstructors() {
 
         {/* Assign Dialog */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="app-dialog-md">
+          <DialogContent className="app-dialog-xl">
             <DialogHeader>
               <DialogTitle>มอบหมายอาจารย์ผู้รับผิดชอบรายวิชา</DialogTitle>
               <DialogDescription>
-                เลือกอาจารย์ผู้ที่จะดูแลรับผิดชอบหลักสูตรในรายวิชานี้
+                เลือกอาจารย์ประจำวิชา อาจารย์ผู้ช่วยสอน (ถ้ามี) และระบุจำนวนชั่วโมงที่สอนในรายวิชานี้
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
@@ -370,77 +516,39 @@ export default function AssignInstructors() {
               </div>
               <div className="grid gap-2">
                 <Label className="font-semibold">อาจารย์ประจำวิชา</Label>
-                {/*
-                  ใช้ Combobox (Popover + Command) แทน Select เพราะ Select ของ Radix
-                  มี typeahead ในตัวที่แย่งโฟกัสจากช่องค้นหา และจัดตำแหน่ง popup ใหม่ทุกครั้ง
-                  ทำให้ช่องค้นหาเด้งขึ้นลงและพิมพ์ต่อเนื่องไม่ได้
-                */}
-                <Popover
-                  open={instructorPickerOpen}
-                  onOpenChange={setInstructorPickerOpen}
-                  // modal จำเป็นเมื่อ Popover อยู่ใน Dialog — ไม่งั้น scroll lock ของ Dialog
-                  // จะบล็อกล้อเมาส์/ทัชแพดในรายการ (เพราะ popover ถูก portal ออกไปนอก dialog)
-                  modal
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={instructorPickerOpen}
-                      className="w-full justify-between font-normal"
-                    >
-                      <span className={selectedInstructorLabel ? "" : "text-muted-foreground"}>
-                        {selectedInstructorLabel || "กรุณาเลือกอาจารย์..."}
-                      </span>
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-[--radix-popover-trigger-width] p-0"
-                    align="start"
-                    sideOffset={4}
-                    // ความสูงกล่องคงที่เสมอ (ดูที่ CommandList) กล่องจึงไม่ถูกคำนวณตำแหน่งใหม่
-                    // ตอนพิมพ์ค้นหา — ปล่อยให้ Radix เลือกด้านบน/ล่างเองครั้งเดียวตอนเปิด
-                    // เพื่อไม่ให้รายการล้นออกนอกจอด้านล่าง
-                    collisionPadding={12}
-                  >
-                    <Command
-                      // ค้นเองด้วย filteredInstructors จึงปิดตัวกรองในตัวของ cmdk
-                      shouldFilter={false}
-                      loop
-                    >
-                      <CommandInput
-                        placeholder="ค้นหาชื่อหรือรหัสอาจารย์..."
-                        value={instructorSearch}
-                        onValueChange={setInstructorSearch}
-                      />
-                      {/* ตรึงความสูงไว้ (ไม่ใช่ max-h) กล่องจะได้ไม่หดขยายตอนกรอง
-                          overscroll-contain กัน scroll ทะลุไปเลื่อนหน้าหลังเมื่อเลื่อนสุดรายการ */}
-                      <CommandList className="h-[220px] max-h-[220px] overflow-y-auto overscroll-contain">
-                        <CommandEmpty>ไม่พบอาจารย์ที่ตรงกับ "{instructorSearch}"</CommandEmpty>
-                        <CommandGroup>
-                          {filteredInstructors.map((instructor) => (
-                            <CommandItem
-                              key={instructor.id}
-                              value={instructor.id}
-                              onSelect={() => {
-                                setSelectedInstructor(instructor.id);
-                                setInstructorPickerOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={`mr-2 h-4 w-4 ${
-                                  selectedInstructor === instructor.id ? "opacity-100" : "opacity-0"
-                                }`}
-                              />
-                              {instructor.name} ({instructor.courses_count} วิชา)
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <FacultyPicker
+                      value={selectedInstructor}
+                      onChange={setSelectedInstructor}
+                      instructors={instructorsList}
+                      placeholder="กรุณาเลือกอาจารย์..."
+                      disabledId={selectedAssistant}
+                    />
+                  </div>
+                  <HoursInput value={instructorHours} onChange={setInstructorHours} disabled={isSaving} />
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <Label className="font-semibold">
+                  อาจารย์ผู้ช่วยสอน <span className="font-normal text-muted-foreground">(ถ้ามี)</span>
+                </Label>
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <FacultyPicker
+                      value={selectedAssistant}
+                      onChange={(id) => {
+                        setSelectedAssistant(id);
+                        if (!id) setAssistantHours('');
+                      }}
+                      instructors={instructorsList}
+                      placeholder="ไม่มีผู้ช่วยสอน"
+                      clearLabel="ไม่มีผู้ช่วยสอน"
+                      disabledId={selectedInstructor}
+                    />
+                  </div>
+                  <HoursInput value={assistantHours} onChange={setAssistantHours} disabled={isSaving || !selectedAssistant} />
+                </div>
               </div>
             </div>
             <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between sm:items-center gap-2">

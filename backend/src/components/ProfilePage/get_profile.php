@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../config/academic_helper.php';
 require_once __DIR__ . '/../../config/name_validation.php';
 require_once __DIR__ . '/faculty_profile_helpers.php';
 require_once __DIR__ . '/student_license_helpers.php';
+require_once __DIR__ . '/../Teacher/AssignInstructors/teaching_assignment_helpers.php';
 
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
@@ -177,6 +178,9 @@ try {
             $stmtWL = $db->prepare("SELECT * FROM faculty_teaching_workloads WHERE faculty_id = :id ORDER BY uploaded_at DESC");
             $stmtWL->execute(['id' => $u_info['username']]);
             $profile['teaching_workloads'] = $stmtWL->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            // รายวิชาที่สอน (อาจารย์ประจำวิชา/ผู้ช่วยสอน + ชั่วโมง) จากหน้า "จัดอาจารย์ผู้สอน"
+            $profile['teaching_assignments'] = teachingAssignmentsForFaculty($db, (string)$u_info['username']);
 
             // Fetch Personnel Developments
             $stmtPD = $db->prepare("SELECT * FROM faculty_personnel_development WHERE faculty_id = :id ORDER BY training_date DESC");

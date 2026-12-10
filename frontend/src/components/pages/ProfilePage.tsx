@@ -374,7 +374,12 @@ export default function ProfilePage({
                 <PdfDocumentsSection documents={pdfDocuments} />
 
                 <div className="md:col-span-2 border-t border-border pt-6 mt-2">
-                  <WorkloadsSection workloads={profileData.teaching_workloads || []} onUpdate={fetchProfile} readOnly={readOnly} />
+                  <WorkloadsSection
+                    workloads={profileData.teaching_workloads || []}
+                    assignments={profileData.teaching_assignments || []}
+                    onUpdate={fetchProfile}
+                    readOnly={readOnly}
+                  />
                 </div>
                 
                 <div className="md:col-span-2 border-t border-border pt-6 mt-2">
@@ -1163,7 +1168,71 @@ const PdfDocumentsSection = ({ documents }: { documents: any[] }) => {
   );
 };
 
-const WorkloadsSection = ({ workloads, onUpdate, readOnly = false }: { workloads: any[], onUpdate: () => void, readOnly?: boolean }) => {
+interface TeachingAssignment {
+  subject_code: string;
+  subject_name: string;
+  credits: number | string | null;
+  role: "instructor" | "assistant";
+  role_label: string;
+  hours: number | null;
+}
+
+const formatTeachingHours = (hours: number | null | undefined) =>
+  hours === null || hours === undefined ? "ยังไม่ระบุ" : `${Number(hours).toLocaleString("th-TH", { maximumFractionDigits: 1 })} ชม.`;
+
+/** รายวิชาที่สอน จากหน้า "จัดอาจารย์ผู้สอน" ของผู้ดูแลระบบ (ดูได้อย่างเดียวทั้งเจ้าตัวและคณบดี) */
+const TeachingAssignmentsTable = ({ assignments }: { assignments: TeachingAssignment[] }) => {
+  if (assignments.length === 0) {
+    return <p className="text-sm text-muted-foreground">ยังไม่ได้รับมอบหมายรายวิชา</p>;
+  }
+  const totalOf = (role: TeachingAssignment["role"]) =>
+    assignments.filter((a) => a.role === role).reduce((sum, a) => sum + (Number(a.hours) || 0), 0);
+  const summary = [
+    { role: "instructor" as const, label: "อาจารย์ประจำวิชา" },
+    { role: "assistant" as const, label: "อาจารย์ผู้ช่วยสอน" },
+  ]
+    .map(({ role, label }) => ({ label, count: assignments.filter((a) => a.role === role).length, hours: totalOf(role) }))
+    .filter((x) => x.count > 0);
+
+  return (
+    <div className="space-y-2">
+      <div className="overflow-hidden rounded-lg border border-border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="whitespace-nowrap">รหัสวิชา</TableHead>
+              <TableHead>ชื่อวิชา</TableHead>
+              <TableHead className="text-center">บทบาท</TableHead>
+              <TableHead className="text-right whitespace-nowrap">ชั่วโมงสอน</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {assignments.map((a) => (
+              <TableRow key={`${a.subject_code}-${a.role}`}>
+                <TableCell className="font-medium whitespace-nowrap">{a.subject_code}</TableCell>
+                <TableCell>{a.subject_name}</TableCell>
+                <TableCell className="text-center">
+                  <Badge
+                    variant={a.role === "instructor" ? "default" : "secondary"}
+                    className="whitespace-nowrap font-normal"
+                  >
+                    {a.role_label}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right whitespace-nowrap">{formatTeachingHours(a.hours)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {summary.map((x) => `${x.label} ${x.count} วิชา รวม ${formatTeachingHours(x.hours)}`).join(" · ")}
+      </p>
+    </div>
+  );
+};
+
+const WorkloadsSection = ({ workloads, assignments = [], onUpdate, readOnly = false }: { workloads: any[], assignments?: TeachingAssignment[], onUpdate: () => void, readOnly?: boolean }) => {
   const [academicYear, setAcademicYear] = useState("");
   const [term, setTerm] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -1229,6 +1298,11 @@ const WorkloadsSection = ({ workloads, onUpdate, readOnly = false }: { workloads
       <div className="flex items-center gap-2 mb-4">
         <h3 className="font-semibold text-foreground text-base">ภาระงานสอน</h3>
       </div>
+      <div className="space-y-2">
+        <h4 className="text-sm font-medium text-foreground">รายวิชาที่สอน</h4>
+        <TeachingAssignmentsTable assignments={assignments} />
+      </div>
+      <h4 className="pt-2 text-sm font-medium text-foreground">ไฟล์ภาระงานสอน</h4>
       {!readOnly && (
         <div className="bg-muted/20 p-4 rounded-xl border border-border space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1284,7 +1358,7 @@ const WorkloadsSection = ({ workloads, onUpdate, readOnly = false }: { workloads
         </Table>
       )}
       {readOnly && (!workloads || workloads.length === 0) && (
-        <p className="text-sm text-muted-foreground">ยังไม่มีข้อมูลภาระงานสอนในระบบ</p>
+        <p className="text-sm text-muted-foreground">ยังไม่มีไฟล์ภาระงานสอนในระบบ</p>
       )}
     </div>
   );
