@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../../config/config.php';
 require_once __DIR__ . '/../../../config/active_curriculum.php';
 require_once __DIR__ . '/../CLOPage/curriculum_repository.php';
 require_once __DIR__ . '/subject_term_helpers.php';
+require_once __DIR__ . '/teaching_assignment_helpers.php';
 
 header('Access-Control-Allow-Origin: ' . (in_array($_SERVER['HTTP_ORIGIN'] ?? '', ['http://localhost:5173', 'http://127.0.0.1:5173'], true) ? ($_SERVER['HTTP_ORIGIN'] ?? '') : 'http://localhost:5173'));
 header('Vary: Origin');
@@ -11,9 +12,26 @@ header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=UTF-8");
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(200); exit(); }
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    http_response_code(405);
+    echo json_encode(["status" => "error", "message" => "Method not allowed"], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+// รายชื่ออาจารย์ทั้งคณะ ต้องล็อกอินก่อน (เดิมเปิดให้ทุกคนเรียกได้)
+if (!isset($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(["status" => "error", "message" => "Unauthorized"], JSON_UNESCAPED_UNICODE);
+    exit();
+}
 
 try {
     $db = new Connect();
+    if (!teachingAssignmentsCanManage($db, (int)$_SESSION['user_id'])) {
+        http_response_code(403);
+        echo json_encode(["status" => "error", "message" => "ไม่มีสิทธิ์ดูข้อมูลการมอบหมายอาจารย์ผู้สอน"], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
 
     // 1. ดึงรายชื่ออาจารย์ทั้งหมดมาทำ Lookup
     $sql_faculty = "SELECT faculty_id as id, CONCAT(IFNULL(title,''), ' ', first_name_th, ' ', last_name_th) as name FROM faculty";
@@ -47,8 +65,12 @@ try {
     // 3. instructor assignments from relational tables (fallback JSON)
     $frameworkId = getActiveFrameworkId($db);
     $instructorMap = [];
+    $assignmentMap = [];   // ชั่วโมงสอน + อาจารย์ผู้ช่วยสอน (มีเฉพาะข้อมูลแบบตาราง)
     if ($frameworkId && curriculumTablesReady($db) && curriculumHasRelationalData($db, $frameworkId)) {
         $instructorMap = getSubjectInstructorMap($db, $frameworkId);
+        if (teachingAssignmentsSchemaReady($db)) {
+            $assignmentMap = teachingAssignmentMap($db, $frameworkId);
+        }
     } else {
         $mappingData = loadActiveMappingData($db);
         foreach ($mappingData['subject_mappings'] ?? [] as $subjCode => $data) {
@@ -87,6 +109,8 @@ try {
         $code = $s['subject_code'];
         $instructorId = $instructorMap[$code] ?? null;
         $instructorName = $instructorId ? ($facultyMap[$instructorId] ?? 'ไม่ทราบชื่ออาจารย์') : null;
+        $assignment = $assignmentMap[$code] ?? [];
+        $assistantId = $assignment['assistant_id'] ?? null;
 
         $courseList[] = [
             "id" => $code,
@@ -96,7 +120,11 @@ try {
             // วิชาที่มีเฉพาะในหลักสูตรยังไม่มีข้อมูลลงทะเบียน
             "students" => $s['subject_id'] !== null ? ($enrollment[$s['subject_id']] ?? 0) : 0,
             "instructor_id" => (string)$instructorId,
-            "instructor" => $instructorName
+            "instructor" => $instructorName,
+            "instructor_hours" => isset($assignment['instructor_hours']) ? (float)$assignment['instructor_hours'] : null,
+            "assistant_id" => (string)$assistantId,
+            "assistant" => $assistantId ? ($facultyMap[$assistantId] ?? 'ไม่ทราบชื่ออาจารย์') : null,
+            "assistant_hours" => isset($assignment['assistant_hours']) ? (float)$assignment['assistant_hours'] : null,
         ];
     }
 
@@ -120,7 +148,8 @@ try {
     ]);
 
 } catch (Exception $e) {
+    error_log('[AssignInstructors] ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+    echo json_encode(["status" => "error", "message" => "ไม่สามารถดึงข้อมูลได้ กรุณาลองใหม่อีกครั้ง"], JSON_UNESCAPED_UNICODE);
 }
 ?>

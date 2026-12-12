@@ -1,5 +1,16 @@
 # Project row ID
 
+## Teaching assignments (2026-12-10)
+
+Back up the database, then run `2026-12-10-teaching-assignment-hours.sql` once
+before deploying the teaching assignment update. It adds nullable
+`instructor_hours`, `assistant_id`, and `assistant_hours` columns to
+`curriculum_subject_meta`; existing instructor assignments are preserved.
+The teaching-assignment feature checks for these columns but does not add them.
+If they are missing, existing assignment and profile pages remain readable,
+while saving a teaching assignment returns an error until migration is run.
+Check the target schema before retrying a partially completed migration.
+
 Apply `2026-10-25-project-id-auto-increment.sql` manually before deploying the
 updated Project endpoints to an existing database. It assumes the supplied
 `MYSQL_DATABASE.sql` structure is already installed: `project.id` is the primary

@@ -15,6 +15,7 @@ require_once __DIR__ . '/faculty_directory_helpers.php';
 // ใช้ตัวสร้างรายการเอกสาร/รูปโปรไฟล์ชุดเดียวกับหน้า "ข้อมูลส่วนตัว"
 // ข้อมูลที่คณบดีเห็นจะได้ตรงกับที่เจ้าตัวเห็นเป๊ะ ๆ
 require_once __DIR__ . '/../../ProfilePage/faculty_profile_helpers.php';
+require_once __DIR__ . '/../AssignInstructors/teaching_assignment_helpers.php';
 
 header("Content-Type: application/json; charset=UTF-8");
 
@@ -75,6 +76,7 @@ try {
         $stmtWL = $db->prepare("SELECT * FROM faculty_teaching_workloads WHERE faculty_id = :id ORDER BY uploaded_at DESC");
         $stmtWL->execute([':id' => $facultyId]);
         $profile['teaching_workloads'] = $stmtWL->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $profile['teaching_assignments'] = teachingAssignmentsForFaculty($db, $facultyId);
 
         $stmtPD = $db->prepare("SELECT * FROM faculty_personnel_development WHERE faculty_id = :id ORDER BY training_date DESC");
         $stmtPD->execute([':id' => $facultyId]);
